@@ -7,7 +7,8 @@ using SportZoneWeb.Utils;
 
 namespace SportZoneWeb.Controllers
 {
-    /// <summary>UC 1.2.10 Đặt hàng, UC 1.2.11 Thanh toán (COD + VNPay / MoMo + Sổ địa chỉ)</summary>
+    /// <summary>UC 1.2.10 Đặt hàng, UC 1.2.11 Thanh toán (yêu cầu đăng nhập trước khi vào trang thanh toán)</summary>
+    [Authorize]
     public class CheckoutController : Controller
     {
         private readonly DonHangBLL _donHangBLL = new DonHangBLL();
@@ -18,18 +19,15 @@ namespace SportZoneWeb.Controllers
         private readonly SanPhamBLL _sanPhamBLL = new SanPhamBLL();
         private readonly DiaChiBLL _diaChiBLL = new DiaChiBLL();
 
-        private Dictionary<int, int> GioTam =>
-            HttpContext.Session.GetJson<Dictionary<int, int>>(SessionStore.KeyGioHangKhach) ?? new Dictionary<int, int>();
-
         private static string KhoaDiaChi(string hoTen, string sdt, string diaChi) =>
             (hoTen ?? "").Trim() + "|" + (sdt ?? "").Trim() + "|" + (diaChi ?? "").Trim();
 
         /// <summary>Nạp giỏ hàng, phương thức thanh toán, mã giảm giá và danh sách địa chỉ của khách</summary>
-        private void NapDuLieu(int? maKH, CheckoutVM vm)
+        private void NapDuLieu(int maKH, CheckoutVM vm)
         {
             vm.Items = vm.LaMuaNgay
                 ? _gioHangBLL.LayMuaNgay(vm.MuaNgayMaSP.Value, vm.MuaNgaySoLuong)
-                : maKH.HasValue ? _gioHangBLL.LayGioHang(maKH.Value) : _gioHangBLL.LayGioTam(GioTam);
+                : _gioHangBLL.LayGioHang(maKH);
             vm.PhuongThucs = _thanhToanBLL.LayPhuongThuc();
             vm.TamTinh = _gioHangBLL.TinhTamTinh(vm.Items);
             vm.TienGiam = 0;
@@ -42,17 +40,8 @@ namespace SportZoneWeb.Controllers
                 if (kq.HopLe) vm.TienGiam = kq.TienGiam;
             }
 
-            if (!maKH.HasValue)
-            {
-                vm.TaiKhoanMacDinh = new DiaChiGiaoItem();
-                vm.DiaChiDaDung = new List<DiaChiGiaoItem>();
-                vm.ChonDiaChi = "other";
-                ViewBag.SoDiaChi = new List<DiaChiVM>();
-                return;
-            }
-
-            KhachHangDTO kh = _taiKhoanBLL.GetById(maKH.Value);
-            List<DiaChiVM> soDiaChi = _diaChiBLL.LayDanhSach(maKH.Value)
+            KhachHangDTO kh = _taiKhoanBLL.GetById(maKH);
+            List<DiaChiVM> soDiaChi = _diaChiBLL.LayDanhSach(maKH)
                 .Select(d => new DiaChiVM { Id = d.MaDC, HoTenNhan = d.HoTenNhan, SDT = d.SDT, DiaChi = d.DiaChi, MacDinh = d.MacDinh })
                 .ToList();
             ViewBag.SoDiaChi = soDiaChi;
@@ -77,7 +66,7 @@ namespace SportZoneWeb.Controllers
                 if (seen.Add(KhoaDiaChi(dc.HoTenNhan, dc.SDT, dc.DiaChi)))
                     daDung.Add(new DiaChiGiaoItem { HoTen = dc.HoTenNhan, SDT = dc.SDT, DiaChi = dc.DiaChi });
             }
-            foreach (DiaChiGiaoItem item in _donHangBLL.DiaChiDaDung(maKH.Value, kh))
+            foreach (DiaChiGiaoItem item in _donHangBLL.DiaChiDaDung(maKH, kh))
             {
                 if (string.IsNullOrWhiteSpace(item.DiaChi)) continue;
                 if (seen.Add(KhoaDiaChi(item.HoTen, item.SDT, item.DiaChi)))
@@ -87,53 +76,43 @@ namespace SportZoneWeb.Controllers
             if (string.IsNullOrWhiteSpace(vm.ChonDiaChi)) vm.ChonDiaChi = "account";
         }
 
-        /// <summary>Điền sẵn thông tin giao hàng từ tài khoản/sổ địa chỉ nếu khách chưa nhập sẵn</summary>
-        private void DienThongTinGiaoHang(CheckoutVM vm)
+        /// <summary>Điền sẵn thông tin giao hàng từ tài khoản/sổ địa chỉ; không chọn sẵn phương thức thanh toán (TC23)</summary>
+        private static void DienThongTinGiaoHang(CheckoutVM vm)
         {
-            bool daNhapThongTin = !string.IsNullOrWhiteSpace(vm.HoTenNhan) ||
-                                  !string.IsNullOrWhiteSpace(vm.SDT) ||
-                                  !string.IsNullOrWhiteSpace(vm.DiaChiGiao);
-            if (!daNhapThongTin)
-            {
-                vm.ChonDiaChi = "account";
-                vm.HoTenNhan = vm.TaiKhoanMacDinh.HoTen;
-                vm.SDT = vm.TaiKhoanMacDinh.SDT;
-                vm.DiaChiGiao = vm.TaiKhoanMacDinh.DiaChi;
-                vm.LuuDiaChiMacDinh = !vm.TaiKhoanMacDinh.CoDiaChi;
-            }
+            vm.ChonDiaChi = "account";
+            vm.HoTenNhan = vm.TaiKhoanMacDinh.HoTen;
+            vm.SDT = vm.TaiKhoanMacDinh.SDT;
+            vm.DiaChiGiao = vm.TaiKhoanMacDinh.DiaChi;
+            vm.LuuDiaChiMacDinh = !vm.TaiKhoanMacDinh.CoDiaChi;
+            vm.MaPTTT = null;
         }
 
         /// <summary>Trang đặt hàng. Có maSP => "Mua ngay": chỉ đặt sản phẩm đó, không thêm vào giỏ hàng.</summary>
         public IActionResult Index(int? maSP = null, int soLuong = 1)
         {
-            int? maKH = User.MaKH();
-            CheckoutVM pending = HttpContext.Session.GetJson<CheckoutVM>(SessionStore.KeyCheckoutChoDangNhap);
+            int maKH = User.MaKH().Value;
             if (maSP.HasValue)
-                return MuaNgay(maKH, maSP.Value, soLuong, pending);
+                return MuaNgay(maKH, maSP.Value, soLuong);
 
-            var vm = pending ?? new CheckoutVM { MaGiamGia = HttpContext.Session.GetString(CartController.SessionMaGiamGia) };
+            var vm = new CheckoutVM { MaGiamGia = HttpContext.Session.GetString(CartController.SessionMaGiamGia) };
             NapDuLieu(maKH, vm);
             if (vm.Items.Count == 0)
             {
                 TempData["Warn"] = "Giỏ hàng của bạn đang trống";
                 return RedirectToAction("Index", "Cart");
             }
-            List<string> thayDoi = maKH.HasValue
-                ? _gioHangBLL.DieuChinhTheoTonKho(maKH.Value)
-                : _gioHangBLL.DieuChinhGioTam(GioTam);
+            List<string> thayDoi = _gioHangBLL.DieuChinhTheoTonKho(maKH);
             if (thayDoi.Count > 0)
             {
-                if (!maKH.HasValue) HttpContext.Session.SetJson(SessionStore.KeyGioHangKhach, GioTam);
                 TempData["Warn"] = string.Join(" ", thayDoi) + " Vui lòng xem lại giỏ hàng.";
                 return RedirectToAction("Index", "Cart");
             }
 
-            if (maKH.HasValue) DienThongTinGiaoHang(vm);
-            HttpContext.Session.Remove(SessionStore.KeyCheckoutChoDangNhap);
+            DienThongTinGiaoHang(vm);
             return View(vm);
         }
 
-        private IActionResult MuaNgay(int? maKH, int maSP, int soLuong, CheckoutVM pending = null)
+        private IActionResult MuaNgay(int maKH, int maSP, int soLuong)
         {
             SanPhamDTO sp = maSP > 0 ? _sanPhamBLL.GetById(maSP) : null;
             if (sp == null)
@@ -148,12 +127,13 @@ namespace SportZoneWeb.Controllers
             }
             int toiDa = Math.Min(sp.SoLuongTon, GioHangBLL.SoLuongToiDaMoiSanPham);
             if (soLuong > toiDa) TempData["Warn"] = GioHangBLL.ThongBaoVuotTonKho(sp.SoLuongTon) + ". Đã chỉnh về " + toiDa + ".";
-            CheckoutVM vm = pending ?? new CheckoutVM();
-            vm.MuaNgayMaSP = maSP;
-            vm.MuaNgaySoLuong = Math.Clamp(soLuong, 1, toiDa);
+            var vm = new CheckoutVM
+            {
+                MuaNgayMaSP = maSP,
+                MuaNgaySoLuong = Math.Clamp(soLuong, 1, toiDa)
+            };
             NapDuLieu(maKH, vm);
-            if (maKH.HasValue) DienThongTinGiaoHang(vm);
-            HttpContext.Session.Remove(SessionStore.KeyCheckoutChoDangNhap);
+            DienThongTinGiaoHang(vm);
             return View("Index", vm);
         }
 
@@ -170,7 +150,7 @@ namespace SportZoneWeb.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Confirm(CheckoutVM vm)
         {
-            int? maKH = User.MaKH();
+            int maKH = User.MaKH().Value;
             List<PhuongThucThanhToanDTO> phuongThucs = _thanhToanBLL.LayPhuongThuc();
             PhuongThucThanhToanDTO phuongThuc = phuongThucs.FirstOrDefault(p => p.MaPTTT == vm.MaPTTT);
             if (phuongThuc == null)
@@ -184,36 +164,19 @@ namespace SportZoneWeb.Controllers
                     ModelState.AddModelError(nameof(CheckoutVM.MaPTTT), "MoMo chưa được cấu hình. Vui lòng liên hệ cửa hàng hoặc chọn phương thức khác.");
             }
 
-            if (!maKH.HasValue && ModelState.IsValid)
-            {
-                HttpContext.Session.SetJson(SessionStore.KeyCheckoutChoDangNhap, new CheckoutVM
-                {
-                    ChonDiaChi = "other",
-                    HoTenNhan = vm.HoTenNhan,
-                    SDT = vm.SDT,
-                    DiaChiGiao = vm.DiaChiGiao,
-                    MaPTTT = vm.MaPTTT,
-                    MaGiamGia = vm.MaGiamGia,
-                    MuaNgayMaSP = vm.MuaNgayMaSP,
-                    MuaNgaySoLuong = vm.MuaNgaySoLuong
-                });
-                string returnUrl = Url.Action(nameof(Index), new { maSP = vm.MuaNgayMaSP, soLuong = vm.MuaNgaySoLuong });
-                return RedirectToAction("Login", "Account", new { returnUrl });
-            }
-
             if (ModelState.IsValid)
             {
                 try
                 {
-                    int maDH = _donHangBLL.DatHang(maKH.Value, vm);
+                    int maDH = _donHangBLL.DatHang(maKH, vm);
                     if (vm.LuuDiaChiMacDinh && !string.IsNullOrWhiteSpace(vm.DiaChiGiao))
                     {
-                        _taiKhoanBLL.CapNhatDiaChiMacDinh(maKH.Value, vm.DiaChiGiao);
+                        _taiKhoanBLL.CapNhatDiaChiMacDinh(maKH, vm.DiaChiGiao);
                         try
                         {
                             _diaChiBLL.Luu(new DiaChiGiaoHangDTO
                             {
-                                MaKH = maKH.Value,
+                                MaKH = maKH,
                                 HoTenNhan = vm.HoTenNhan,
                                 SDT = vm.SDT,
                                 DiaChi = vm.DiaChiGiao
@@ -224,7 +187,7 @@ namespace SportZoneWeb.Controllers
                     HttpContext.Session.Remove(CartController.SessionMaGiamGia);
                     if (CongThanhToan.NhanDang(phuongThuc.TenPTTT) != null)
                         return RedirectToAction("Start", "Payment", new { maDH });
-                    _donHangBLL.GuiEmailXacNhan(maKH.Value, maDH);
+                    _donHangBLL.GuiEmailXacNhan(maKH, maDH);
                     return RedirectToAction(nameof(Success), new { maDH });
                 }
                 catch (OutOfStockException ex)
@@ -251,7 +214,6 @@ namespace SportZoneWeb.Controllers
             return View("Index", vm);
         }
 
-        [Authorize]
         public IActionResult Success(int maDH)
         {
             DonHangDTO dh = _donHangBLL.LayDonHang(User.MaKH().Value, maDH);
