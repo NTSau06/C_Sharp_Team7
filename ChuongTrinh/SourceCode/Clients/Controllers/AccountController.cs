@@ -64,9 +64,6 @@ namespace SportZoneWeb.Controllers
         {
             if (Request.Query["blocked"] == "1")
                 TempData["Warn"] = "Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ cửa hàng để được hỗ trợ.";
-            else if (TempData["Warn"] == null && !string.IsNullOrEmpty(returnUrl) &&
-                     returnUrl.StartsWith("/Checkout", StringComparison.OrdinalIgnoreCase))
-                TempData["Warn"] = "Vui lòng đăng nhập để tiến hành mua hàng và thanh toán.";
             if (User.MaKH().HasValue) return QuayLai(returnUrl);
             return View(new LoginVM { ReturnUrl = returnUrl });
         }

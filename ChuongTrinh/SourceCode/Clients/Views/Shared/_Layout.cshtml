@@ -12,11 +12,6 @@
             soLuongGio = new SportZoneWeb.BLL.GioHangBLL().DemSoLuong(maKH.Value);
             soThongBao = new SportZoneWeb.BLL.ThongBaoBLL().DemChuaDoc(maKH.Value);
         }
-        else
-        {
-            Dictionary<int, int> gioKhach = Context.Session.GetJson<Dictionary<int, int>>(SportZoneWeb.Utils.SessionStore.KeyGioHangKhach);
-            if (gioKhach != null) soLuongGio = gioKhach.Values.Where(sl => sl > 0).Sum();
-        }
     }
     catch { /* CSDL chưa sẵn sàng: vẫn hiển thị khung trang */ }
     string tuKhoa = Context.Request.Query["q"].ToString();
