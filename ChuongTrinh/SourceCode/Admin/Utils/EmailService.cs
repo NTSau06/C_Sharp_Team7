@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Net;
 using System.Net.Mail;
@@ -27,12 +27,12 @@ namespace SportZoneAdmin.Utils
         {
             string body =
                 "Xin chào " + hoTen + ",\r\n\r\n" +
-                "Cửa hàng Sport Shop đã tạo tài khoản mua hàng cho bạn:\r\n" +
+                "Cửa hàng SportZone đã tạo tài khoản mua hàng cho bạn:\r\n" +
                 "  - Tên đăng nhập: " + tenDangNhap + "\r\n" +
                 "  - Mật khẩu: " + matKhau + "\r\n\r\n" +
                 "Vui lòng đăng nhập website và đổi mật khẩu sau lần đăng nhập đầu tiên.\r\n\r\n" +
-                "Trân trọng,\r\nSport Shop";
-            return Gui(email, "[Sport Shop] Thông tin tài khoản của bạn", body, out loi);
+                "Trân trọng,\r\nSportZone";
+            return Gui(email, "[SportZone] Thông tin tài khoản của bạn", body, out loi);
         }
 
         public static bool Gui(string to, string subject, string body, out string loi)

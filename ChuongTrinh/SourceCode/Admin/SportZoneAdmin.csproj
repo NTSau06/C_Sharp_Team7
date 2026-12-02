@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -65,7 +65,6 @@
     <Compile Include="DAL\QuanTriVienDAL.cs" />
     <Compile Include="DAL\SanPhamDAL.cs" />
     <Compile Include="DAL\ThongKeDAL.cs" />
-    <Compile Include="DTO\ApDungMaResult.cs" />
     <Compile Include="DTO\ChiTietDonHangDTO.cs" />
     <Compile Include="DTO\ChiTietPhieuNhapDTO.cs" />
     <Compile Include="DTO\DanhMucDTO.cs" />
@@ -74,7 +73,6 @@
     <Compile Include="DTO\LichSuKhoDTO.cs" />
     <Compile Include="DTO\MaGiamGiaDTO.cs" />
     <Compile Include="DTO\PhieuNhapKhoDTO.cs" />
-    <Compile Include="DTO\PhuongThucThanhToanDTO.cs" />
     <Compile Include="DTO\QuanTriVienDTO.cs" />
     <Compile Include="DTO\SanPhamDTO.cs" />
     <Compile Include="DTO\ThongKeDTO.cs" />
@@ -129,10 +127,6 @@
     <EmbeddedResource Include="..\..\Database\SportZoneDB.sql">
       <Link>Database\SportZoneDB.sql</Link>
       <LogicalName>SportZoneAdmin.SportZoneDB.sql</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="..\..\Database\CapNhatChucNangWeb.sql">
-      <Link>Database\CapNhatChucNangWeb.sql</Link>
-      <LogicalName>SportZoneAdmin.CapNhatChucNangWeb.sql</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

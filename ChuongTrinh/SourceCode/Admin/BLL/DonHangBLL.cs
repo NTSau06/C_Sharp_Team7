@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -112,7 +112,9 @@ namespace SportZoneAdmin.BLL
                     foreach (ChiTietDonHangDTO it in dal.GetChiTiet(t, maDH))
                         khoDal.CongTonKho(t, it.MaSP, it.SoLuong);
                 }
-                dal.UpdateTrangThai(t, maDH, trangThaiMoi, maQTV, lyDo == "" ? null : lyDo);
+                string ttThanhToan = trangThaiMoi == TrangThaiDonHang.DaGiao && !LaThanhToanOnline(dh.TenPTTT)
+                    ? "Đã thanh toán" : null;
+                dal.UpdateTrangThai(t, maDH, trangThaiMoi, maQTV, lyDo == "" ? null : lyDo, ttThanhToan);
             });
         }
     }
