@@ -1,0 +1,18 @@
+@model DemoPaymentScanVM
+@{ ViewData["Title"] = "Xác nhận thanh toán demo"; }
+<section class="card success">
+    @if (Model.ThanhToanThanhCong)
+    {
+        <div class="success-icon">✓</div>
+        <h1>Thanh toán demo thành công!</h1>
+        <p>Đơn hàng <b class="order-code">#DH@(Model.MaDH)</b> đã được đánh dấu thanh toán.</p>
+        <div class="alert alert-warn">Đây là giao dịch mô phỏng; không có tiền thật được chuyển.</div>
+        <p class="muted">Quay lại trình duyệt đặt hàng. Trang checkout sẽ tự nhận kết quả và hoàn tất đơn hàng.</p>
+    }
+    else
+    {
+        <div class="empty-icon">⚠️</div>
+        <h1>Chưa xác nhận được thanh toán demo</h1>
+        <p>Đơn hàng <b class="order-code">#DH@(Model.MaDH)</b> chưa thể đánh dấu thanh toán (có thể đơn đã hủy hoặc phiên đã hết hạn).</p>
+    }
+</section>

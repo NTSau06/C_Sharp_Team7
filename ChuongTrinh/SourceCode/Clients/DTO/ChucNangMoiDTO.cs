@@ -1,6 +1,5 @@
 namespace SportZoneWeb.DTO
 {
-    /// <summary>Ánh xạ bảng DiaChiGiaoHang (sổ địa chỉ)</summary>
     public class DiaChiGiaoHangDTO
     {
         public int MaDC { get; set; }
@@ -11,7 +10,6 @@ namespace SportZoneWeb.DTO
         public bool MacDinh { get; set; }
     }
 
-    /// <summary>Ánh xạ bảng DanhGia (kèm HoTen khách khi JOIN KhachHang)</summary>
     public class DanhGiaDTO
     {
         public int MaDG { get; set; }
@@ -23,12 +21,22 @@ namespace SportZoneWeb.DTO
         public DateTime NgayDanhGia { get; set; }
     }
 
-    /// <summary>Ánh xạ bảng LichSuDonHang (mốc đổi trạng thái đơn hàng)</summary>
     public class LichSuDonHangDTO
     {
         public int MaDH { get; set; }
         public string TrangThai { get; set; }
         public DateTime ThoiGian { get; set; }
         public string GhiChu { get; set; }
+    }
+
+    public class ThongBaoDTO
+    {
+        public int MaTB { get; set; }
+        public int MaKH { get; set; }
+        public int? MaDH { get; set; }
+        public string TieuDe { get; set; }
+        public string NoiDung { get; set; }
+        public DateTime NgayTao { get; set; }
+        public bool DaDoc { get; set; }
     }
 }

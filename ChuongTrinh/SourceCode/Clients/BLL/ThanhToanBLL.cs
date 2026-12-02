@@ -18,11 +18,13 @@ namespace SportZoneWeb.BLL
         /// Ghi nhận kết quả từ cổng thanh toán. Chỉ tin dữ liệu đã kiểm tra chữ ký (do controller làm) và khớp số tiền đơn.
         /// Idempotent: cổng gọi lặp (return + IPN) không làm hỏng dữ liệu. Trả về null nếu đơn không tồn tại.
         /// </summary>
-        public DonHangDTO GhiNhanKetQua(int maDH, bool thanhCong, decimal soTienCong, string maGiaoDich)
+        public DonHangDTO GhiNhanKetQua(int maDH, bool thanhCong, decimal soTienCong, string maGiaoDich, out bool vuaThanhToan)
         {
+            vuaThanhToan = false;
             DonHangDTO dh = donHangDAL.GetById(maDH);
             if (dh == null) return null;
-            if (thanhCong && soTienCong == dh.TongTien) donHangDAL.DanhDauDaThanhToan(maDH, maGiaoDich);
+            if (dh.TrangThai == TrangThaiDonHang.DaHuy || CongThanhToan.NhanDang(dh.TenPTTT) == null) return dh;
+            if (thanhCong && soTienCong == dh.TongTien) vuaThanhToan = donHangDAL.DanhDauDaThanhToan(maDH, maGiaoDich);
             else if (!thanhCong) donHangDAL.DanhDauThanhToanThatBai(maDH);
             return donHangDAL.GetById(maDH);
         }
@@ -38,13 +40,14 @@ namespace SportZoneWeb.BLL
                    CongThanhToan.NhanDang(dh.TenPTTT) != null ? dh : null;
         }
 
-        public DonHangDTO GhiNhanThanhToanDemo(int maDH, string maXacThuc)
+        public DonHangDTO GhiNhanThanhToanDemo(int maDH, string maXacThuc, out bool vuaThanhToan)
         {
+            vuaThanhToan = false;
             DonHangDTO dh = LayDonHangDemo(maDH, maXacThuc);
             if (dh == null || dh.TrangThaiThanhToan == TrangThaiThanhToanDH.Da) return dh;
 
             string maGiaoDich = "DEMO-" + maDH + "-" + Guid.NewGuid().ToString("N");
-            donHangDAL.DanhDauThanhToanDemo(maDH, maXacThuc, maGiaoDich);
+            vuaThanhToan = donHangDAL.DanhDauThanhToanDemo(maDH, maXacThuc, maGiaoDich);
             return LayDonHangDemo(maDH, maXacThuc);
         }
     }

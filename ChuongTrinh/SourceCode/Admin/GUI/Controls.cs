@@ -5,62 +5,32 @@ using System.Windows.Forms;
 
 namespace SportZoneAdmin.GUI
 {
-    /// <summary>
-    /// Mã biểu tượng của font "Segoe MDL2 Assets" (có sẵn trên Windows 10/11) - dùng làm icon, không cần file ảnh.
-    /// </summary>
+    /// <summary>Mã biểu tượng của font "Segoe MDL2 Assets" có sẵn trên Windows 10/11.</summary>
     public static class Glyph
     {
-        public const string Home = "";
-        public const string List = "";
-        public const string Bag = "";
-        public const string Box = "";
-        public const string Download = "";
-        public const string Cart = "";
-        public const string People = "";
-        public const string User = "";
-        public const string Tag = "";
-        public const string Chart = "";
-        public const string Lock = "";
-        public const string SignOut = "";
-        public const string Search = "";
-        public const string Refresh = "";
-        public const string Add = "";
-        public const string Save = "";
-        public const string Delete = "";
-        public const string Edit = "";
-        public const string Calendar = "";
-        public const string Money = "";
-        public const string Warning = "";
-        public const string Eye = "";
-        public const string Check = "";
-        public const string Document = "";
-        public const string Database = "";
-        public const string Undo = "";
-        public const string Cancel = "";
+        public const string Home = "\uE80F", List = "\uE71D", Bag = "\uE719", Box = "\uE7B8", Download = "\uE896", Cart = "\uE7BF", People = "\uE716";
+        public const string User = "\uE77B", Tag = "\uE8EC", Chart = "\uE9D2", Lock = "\uE72E", SignOut = "\uF3B1", Search = "\uE721", Refresh = "\uE72C";
+        public const string Add = "\uE710", Save = "\uE74E", Delete = "\uE74D", Edit = "\uE70F", Calendar = "\uE787", Money = "\uE8C7", Warning = "\uE7BA";
+        public const string Eye = "\uE7B3", Check = "\uE73E", Document = "\uE8A5", Database = "\uE7F4", Undo = "\uE7A7", Cancel = "\uE711";
     }
 
-    /// <summary>Nút phẳng bo góc, có icon, đổi màu khi rê chuột / nhấn. Outline = nút phụ nền trắng viền xám.</summary>
     public class FlatButton : Button
     {
-        private bool hover;
-        private bool down;
-
+        private bool hover, down;
         public string Glyph { get; set; }
         public bool Outline { get; set; }
-        public int Radius { get; set; }
+        public int Radius { get; set; } = 8;
 
         public FlatButton()
         {
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
-                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
             Cursor = Cursors.Hand;
-            Radius = 8;
         }
 
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hover = false; down = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = down = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { down = true; Invalidate(); } base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
@@ -81,13 +51,11 @@ namespace SportZoneAdmin.GUI
             else
             {
                 Color baseColor = Enabled ? BackColor : UiHelper.Blend(BackColor, Color.White, 0.5);
-                fill = !Enabled ? baseColor : down ? UiHelper.Darken(baseColor, 0.18) : hover ? UiHelper.Darken(baseColor, 0.09) : baseColor;
-                border = fill;
+                fill = border = !Enabled ? baseColor : down ? UiHelper.Darken(baseColor, 0.18) : hover ? UiHelper.Darken(baseColor, 0.09) : baseColor;
                 fore = ForeColor;
             }
 
-            var r = new Rectangle(0, 0, Width - 1, Height - 1);
-            using (GraphicsPath path = UiHelper.RoundedRect(r, Radius))
+            using (GraphicsPath path = UiHelper.RoundedRect(new Rectangle(0, 0, Width - 1, Height - 1), Radius))
             using (var b = new SolidBrush(fill))
             using (var p = new Pen(border))
             {
@@ -98,46 +66,31 @@ namespace SportZoneAdmin.GUI
             const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
             Size ts = TextRenderer.MeasureText(g, Text, Font, Size.Empty, flags);
             bool showIcon = !string.IsNullOrEmpty(Glyph) && ts.Width + 34 <= Width;
-            int iconW = showIcon ? 22 : 0;
-            int x = (Width - ts.Width - iconW) / 2;
+            int iconW = showIcon ? 22 : 0, x = (Width - ts.Width - iconW) / 2;
             if (showIcon)
-                TextRenderer.DrawText(g, Glyph, UiHelper.IconFont(10F), new Rectangle(x, 0, 18, Height), fore,
-                    flags | TextFormatFlags.HorizontalCenter);
+                TextRenderer.DrawText(g, Glyph, UiHelper.IconFont(10F), new Rectangle(x, 0, 18, Height), fore, flags | TextFormatFlags.HorizontalCenter);
             TextRenderer.DrawText(g, Text, Font, new Rectangle(x + iconW, 0, ts.Width + 4, Height), fore, flags);
 
             if (Focused && ShowFocusCues)
-            {
-                var fr = new Rectangle(2, 2, Width - 5, Height - 5);
-                using (GraphicsPath path = UiHelper.RoundedRect(fr, Math.Max(2, Radius - 2)))
+                using (GraphicsPath path = UiHelper.RoundedRect(new Rectangle(2, 2, Width - 5, Height - 5), Math.Max(2, Radius - 2)))
                 using (var p = new Pen(Color.FromArgb(160, Outline ? UiHelper.Primary : Color.White)) { DashStyle = DashStyle.Dot })
                     g.DrawPath(p, path);
-            }
         }
     }
 
-    /// <summary>Mục menu bên trái: icon + chữ; mục đang chọn được tô sáng và có vạch nhấn màu vàng.</summary>
     public class SideMenuButton : Button
     {
-        private bool hover;
-        private bool selected;
-
+        private bool hover, selected;
         public string Glyph { get; set; }
-        public Color NormalText { get; set; }
-
-        public bool Selected
-        {
-            get { return selected; }
-            set { selected = value; Invalidate(); }
-        }
+        public Color NormalText { get; set; } = Color.FromArgb(199, 210, 224);
+        public bool Selected { get => selected; set { selected = value; Invalidate(); } }
 
         public SideMenuButton()
         {
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
-                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
             Cursor = Cursors.Hand;
-            NormalText = Color.FromArgb(199, 210, 224);
             Font = new Font("Segoe UI", 10.5F);
         }
 
@@ -151,44 +104,33 @@ namespace SportZoneAdmin.GUI
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             if (selected || hover)
-            {
-                Color fill = selected ? UiHelper.Primary : Color.FromArgb(38, 66, 96);
                 using (GraphicsPath path = UiHelper.RoundedRect(new Rectangle(10, 3, Width - 21, Height - 7), 8))
-                using (var b = new SolidBrush(fill))
+                using (var b = new SolidBrush(selected ? UiHelper.Primary : Color.FromArgb(38, 66, 96)))
                     g.FillPath(b, path);
-            }
             if (selected)
-            {
                 using (GraphicsPath bar = UiHelper.RoundedRect(new Rectangle(10, Height / 2 - 10, 4, 20), 2))
                 using (var b = new SolidBrush(UiHelper.Accent))
                     g.FillPath(b, bar);
-            }
 
-            Color fore = selected ? Color.White : (hover ? Color.White : NormalText);
-            const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine |
-                                          TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis;
+            Color fore = selected || hover ? Color.White : NormalText;
+            const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis;
             if (!string.IsNullOrEmpty(Glyph))
-                TextRenderer.DrawText(g, Glyph, UiHelper.IconFont(12F), new Rectangle(26, 0, 24, Height), fore,
-                    flags | TextFormatFlags.HorizontalCenter);
+                TextRenderer.DrawText(g, Glyph, UiHelper.IconFont(12F), new Rectangle(26, 0, 24, Height), fore, flags | TextFormatFlags.HorizontalCenter);
             using (var f = new Font(Font, selected ? FontStyle.Bold : FontStyle.Regular))
                 TextRenderer.DrawText(g, Text, f, new Rectangle(60, 0, Width - 70, Height), fore, flags);
         }
     }
 
-    /// <summary>Thẻ (card) nền trắng bo góc, viền mảnh - khung chứa nội dung.</summary>
     public class CardPanel : Panel
     {
-        public int Radius { get; set; }
-        public Color BorderColor { get; set; }
+        public int Radius { get; set; } = 10;
+        public Color BorderColor { get; set; } = UiHelper.Line;
 
         public CardPanel()
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
             BackColor = Color.White;
             Padding = new Padding(14);
-            Radius = 10;
-            BorderColor = UiHelper.Line;
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)
@@ -206,19 +148,15 @@ namespace SportZoneAdmin.GUI
         }
     }
 
-    /// <summary>Ô nhập có icon bên trái, viền bo góc đổi màu khi đang nhập; tùy chọn nút ẩn/hiện mật khẩu.</summary>
     public class InputBox : Panel
     {
-        private readonly Label icon;
-        private readonly Label toggle;
+        private readonly Label icon, toggle;
         private bool focused;
-
         public TextBox TextBox { get; private set; }
 
         public InputBox(string glyph, TextBox textBox, bool passwordToggle = false)
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
             BackColor = Color.White;
             Height = 46;
             Cursor = Cursors.IBeam;
@@ -231,15 +169,7 @@ namespace SportZoneAdmin.GUI
             TextBox.Enter += (s, e) => { focused = true; icon.ForeColor = UiHelper.Primary; Invalidate(); };
             TextBox.Leave += (s, e) => { focused = false; icon.ForeColor = UiHelper.Muted; Invalidate(); };
 
-            icon = new Label
-            {
-                Text = glyph,
-                Font = UiHelper.IconFont(12F),
-                ForeColor = UiHelper.Muted,
-                BackColor = Color.White,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Cursor = Cursors.IBeam
-            };
+            icon = new Label { Text = glyph, Font = UiHelper.IconFont(12F), ForeColor = UiHelper.Muted, BackColor = Color.White, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.IBeam };
             icon.Click += (s, e) => TextBox.Focus();
             Click += (s, e) => TextBox.Focus();
             Controls.Add(icon);
@@ -247,15 +177,7 @@ namespace SportZoneAdmin.GUI
 
             if (passwordToggle)
             {
-                toggle = new Label
-                {
-                    Text = Glyph.Eye,
-                    Font = UiHelper.IconFont(12F),
-                    ForeColor = UiHelper.Muted,
-                    BackColor = Color.White,
-                    TextAlign = ContentAlignment.MiddleCenter,
-                    Cursor = Cursors.Hand
-                };
+                toggle = new Label { Text = Glyph.Eye, Font = UiHelper.IconFont(12F), ForeColor = UiHelper.Muted, BackColor = Color.White, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.Hand };
                 new ToolTip().SetToolTip(toggle, "Hiện / ẩn mật khẩu");
                 toggle.Click += (s, e) =>
                 {
@@ -268,11 +190,7 @@ namespace SportZoneAdmin.GUI
             LayoutInner();
         }
 
-        protected override void OnResize(EventArgs e)
-        {
-            base.OnResize(e);
-            LayoutInner();
-        }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); LayoutInner(); }
 
         private void LayoutInner()
         {
@@ -298,7 +216,6 @@ namespace SportZoneAdmin.GUI
         }
     }
 
-    /// <summary>Ô tròn chứa icon, nền là màu nhạt của màu chủ đề (dùng trong thẻ số liệu).</summary>
     public class IconBadge : Control
     {
         public string Glyph { get; set; }
@@ -306,8 +223,7 @@ namespace SportZoneAdmin.GUI
 
         public IconBadge()
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
             Size = new Size(46, 46);
         }
 
@@ -317,8 +233,7 @@ namespace SportZoneAdmin.GUI
             g.Clear(UiHelper.ParentBack(this));
             g.SmoothingMode = SmoothingMode.AntiAlias;
             int d = Math.Min(Width, Height) - 1;
-            using (var b = new SolidBrush(UiHelper.Blend(Color, Color.White, 0.86)))
-                g.FillEllipse(b, 0, 0, d, d);
+            using (var b = new SolidBrush(UiHelper.Blend(Color, Color.White, 0.86))) g.FillEllipse(b, 0, 0, d, d);
             TextRenderer.DrawText(g, Glyph, UiHelper.IconFont(14F), new Rectangle(0, 0, d, d), Color,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }

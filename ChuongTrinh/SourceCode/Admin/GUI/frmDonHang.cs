@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -8,22 +8,16 @@ using SportZoneAdmin.DTO;
 
 namespace SportZoneAdmin.GUI
 {
-    /// <summary>
-    /// UC 1.2.4 - Quản lý đơn hàng: xem/lọc danh sách, xem chi tiết, xác nhận (trừ tồn kho),
-    /// hủy đơn (hoàn lượt mã giảm giá), cập nhật trạng thái giao hàng (hoàn kho khi giao thất bại)
-    /// </summary>
+    /// <summary>UC 1.2.4 - Quản lý đơn hàng: xem/lọc danh sách, xem chi tiết, xác nhận, hủy đơn và cập nhật giao hàng.</summary>
     public class frmDonHang : Form
     {
         private readonly DonHangBLL bll = new DonHangBLL();
         private readonly DataGridView grid;
         private readonly TextBox txtSearch;
         private readonly ComboBox cboTrangThai;
-        private readonly DateTimePicker dtFrom;
-        private readonly DateTimePicker dtTo;
+        private readonly DateTimePicker dtFrom, dtTo;
         private readonly Label lblCount;
-        private readonly Button btnXacNhan;
-        private readonly Button btnHuy;
-        private readonly Button btnGiaoHang;
+        private readonly Button btnXacNhan, btnHuy, btnGiaoHang;
 
         public frmDonHang()
         {
@@ -36,59 +30,48 @@ namespace SportZoneAdmin.GUI
             cboTrangThai.Items.AddRange(TrangThaiDonHang.TatCa.Cast<object>().ToArray());
             cboTrangThai.SelectedIndex = 0;
             dtFrom = UiHelper.AddTool(filter, "Từ ngày:", UiHelper.MakeDate(DateTime.Today.AddMonths(-1)));
-            dtFrom.ShowCheckBox = true;
-            dtFrom.Checked = false;
             dtTo = UiHelper.AddTool(filter, "Đến:", UiHelper.MakeDate(DateTime.Today));
-            dtTo.ShowCheckBox = true;
-            dtTo.Checked = false;
-            Button btnLoc = UiHelper.AddTool(filter, null, UiHelper.MakeButton("Lọc", UiHelper.Primary, 80));
-            btnLoc.Click += (s, e) => LoadData(true);
+            dtFrom.ShowCheckBox = dtTo.ShowCheckBox = true;
+            dtFrom.Checked = dtTo.Checked = false;
+            UiHelper.AddTool(filter, null, UiHelper.MakeButton("Lọc", UiHelper.Primary, 80)).Click += (s, e) => LoadData(true);
             txtSearch.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadData(true); } };
             cboTrangThai.SelectedIndexChanged += (s, e) => LoadData(false);
 
             FlowLayoutPanel actions = UiHelper.MakeToolbar();
-            Button btnChiTiet = UiHelper.AddTool(actions, null, UiHelper.MakeButton("Xem chi tiết", UiHelper.Blue, 125));
+            UiHelper.AddTool(actions, null, UiHelper.MakeButton("Xem chi tiết", UiHelper.Blue, 125)).Click += (s, e) => XemChiTiet();
             btnXacNhan = UiHelper.AddTool(actions, null, UiHelper.MakeButton("Xác nhận đơn", UiHelper.Primary, 130));
             btnHuy = UiHelper.AddTool(actions, null, UiHelper.MakeButton("Hủy / Từ chối", UiHelper.Danger, 130));
             btnGiaoHang = UiHelper.AddTool(actions, null, UiHelper.MakeButton("Cập nhật giao hàng", UiHelper.Purple, 170));
-            Button btnRefresh = UiHelper.AddTool(actions, null, UiHelper.MakeButton("Làm mới", UiHelper.Gray, 100));
+            UiHelper.AddTool(actions, null, UiHelper.MakeButton("Làm mới", UiHelper.Gray, 100)).Click += (s, e) => LoadData(false);
             lblCount = UiHelper.AddTool(actions, null, new Label { AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(12, 10, 3, 3) });
-            btnChiTiet.Click += (s, e) => XemChiTiet();
             btnXacNhan.Click += BtnXacNhan_Click;
             btnHuy.Click += BtnHuy_Click;
             btnGiaoHang.Click += BtnGiaoHang_Click;
-            btnRefresh.Click += (s, e) => LoadData(false);
 
             grid = UiHelper.MakeGrid();
             grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) XemChiTiet(); };
             grid.SelectionChanged += (s, e) => UpdateButtons();
             grid.CellFormatting += (s, e) =>
             {
-                if (e.RowIndex < 0 || grid.Columns[e.ColumnIndex].Name != "TrangThai") return;
-                var dh = grid.Rows[e.RowIndex].DataBoundItem as DonHangDTO;
-                if (dh == null) return;
-                e.CellStyle.ForeColor = UiHelper.StatusColor(dh.TrangThai);
-                e.CellStyle.Font = UiHelper.BoldFont;
+                if (e.RowIndex >= 0 && grid.Columns[e.ColumnIndex].Name == "TrangThai" && grid.Rows[e.RowIndex].DataBoundItem is DonHangDTO dh)
+                {
+                    e.CellStyle.ForeColor = UiHelper.StatusColor(dh.TrangThai);
+                    e.CellStyle.Font = UiHelper.BoldFont;
+                }
             };
 
-            Controls.Add(grid);
-            Controls.Add(actions);
-            Controls.Add(filter);
+            Controls.AddRange(new Control[] { grid, actions, filter });
             grid.BringToFront();
         }
 
-        protected override void OnLoad(EventArgs e)
-        {
-            base.OnLoad(e);
-            LoadData(false);
-        }
+        protected override void OnLoad(EventArgs e) { base.OnLoad(e); LoadData(false); }
 
         private void LoadData(bool showNotFound)
         {
             string tt = cboTrangThai.SelectedIndex <= 0 ? "" : cboTrangThai.SelectedItem.ToString();
             DateTime? from = dtFrom.Checked ? dtFrom.Value : (DateTime?)null;
             DateTime? to = dtTo.Checked ? dtTo.Value : (DateTime?)null;
-            int? keepId = SelectedId();
+            int? keepId = UiHelper.Selected<DonHangDTO>(grid)?.MaDH;
             List<DonHangDTO> list = null;
             UiHelper.Try(this, () =>
             {
@@ -99,30 +82,10 @@ namespace SportZoneAdmin.GUI
                     "TenPTTT|Thanh toán||120", "TrangThai|Trạng thái||85", "TenQTV|Người xử lý||100");
             });
             if (list == null) return;
-            lblCount.Text = list.Count + " đơn hàng | Tổng giá trị: " + list.Sum(x => x.TongTien).ToString("N0") + " đ";
+            lblCount.Text = $"{list.Count} đơn hàng | Tổng giá trị: {list.Sum(x => x.TongTien):N0} đ";
             if (list.Count == 0 && showNotFound) UiHelper.Info(this, "Không tìm thấy dữ liệu phù hợp.");
-            if (keepId.HasValue) SelectRow(keepId.Value);
+            if (keepId.HasValue) UiHelper.SelectRow<DonHangDTO>(grid, "MaDH", d => d.MaDH == keepId.Value);
             UpdateButtons();
-        }
-
-        private int? SelectedId()
-        {
-            DonHangDTO dh = UiHelper.Selected<DonHangDTO>(grid);
-            return dh == null ? (int?)null : dh.MaDH;
-        }
-
-        private void SelectRow(int id)
-        {
-            foreach (DataGridViewRow r in grid.Rows)
-            {
-                var dh = r.DataBoundItem as DonHangDTO;
-                if (dh != null && dh.MaDH == id)
-                {
-                    r.Selected = true;
-                    grid.CurrentCell = r.Cells[grid.Columns["MaDH"].Index];
-                    return;
-                }
-            }
         }
 
         private void UpdateButtons()
@@ -148,22 +111,14 @@ namespace SportZoneAdmin.GUI
         private void XemChiTiet()
         {
             DonHangDTO dh = RequireSelected();
-            if (dh == null) return;
-            using (var f = new frmChiTietDonHang(dh.MaDH)) f.ShowDialog(this);
+            if (dh != null) using (var f = new frmChiTietDonHang(dh.MaDH)) f.ShowDialog(this);
         }
 
         private void BtnXacNhan_Click(object sender, EventArgs e)
         {
             DonHangDTO dh = RequireSelected();
-            if (dh == null) return;
-            if (!UiHelper.Confirm(this, "Xác nhận đơn hàng #" + dh.MaDH + " của " + dh.TenKH + "?\n" +
-                                        "Hệ thống sẽ tự động trừ số lượng tồn kho tương ứng.")) return;
-            if (!UiHelper.Try(this, () => bll.XacNhan(dh.MaDH)))
-            {
-                LoadData(false);
-                return;
-            }
-            UiHelper.Info(this, "Đã xác nhận đơn hàng #" + dh.MaDH + " và cập nhật tồn kho.");
+            if (dh == null || !UiHelper.Confirm(this, $"Xác nhận đơn hàng #{dh.MaDH} của {dh.TenKH}?\nHệ thống sẽ tự động trừ số lượng tồn kho tương ứng.")) return;
+            if (UiHelper.Try(this, () => bll.XacNhan(dh.MaDH))) UiHelper.Info(this, $"Đã xác nhận đơn hàng #{dh.MaDH} và cập nhật tồn kho.");
             LoadData(false);
         }
 
@@ -171,25 +126,21 @@ namespace SportZoneAdmin.GUI
         {
             DonHangDTO dh = RequireSelected();
             if (dh == null) return;
-            string lyDo = InputDialog.Show(this, "Hủy đơn hàng #" + dh.MaDH, "Nhập lý do hủy / từ chối đơn hàng:", "Sản phẩm trong kho không đủ số lượng", true);
-            if (lyDo == null) return;
-            if (!UiHelper.Try(this, () => bll.Huy(dh.MaDH, lyDo))) return;
-            UiHelper.Info(this, "Đã hủy đơn hàng #" + dh.MaDH + ".");
-            LoadData(false);
+            string lyDo = InputDialog.Show(this, $"Hủy đơn hàng #{dh.MaDH}", "Nhập lý do hủy / từ chối đơn hàng:", "Sản phẩm trong kho không đủ số lượng", true);
+            if (lyDo != null && UiHelper.Try(this, () => bll.Huy(dh.MaDH, lyDo)))
+            {
+                UiHelper.Info(this, $"Đã hủy đơn hàng #{dh.MaDH}.");
+                LoadData(false);
+            }
         }
 
         private void BtnGiaoHang_Click(object sender, EventArgs e)
         {
             DonHangDTO dh = RequireSelected();
-            if (dh == null) return;
-            using (var f = new frmCapNhatGiaoHang(dh))
-            {
-                if (f.ShowDialog(this) == DialogResult.OK) LoadData(false);
-            }
+            if (dh != null) using (var f = new frmCapNhatGiaoHang(dh)) if (f.ShowDialog(this) == DialogResult.OK) LoadData(false);
         }
     }
 
-    /// <summary>UC 1.2.4.2 - Xem chi tiết đơn hàng</summary>
     public class frmChiTietDonHang : Form
     {
         public frmChiTietDonHang(int maDH)
@@ -198,18 +149,13 @@ namespace SportZoneAdmin.GUI
             Font = UiHelper.BaseFont;
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(900, 640);
-            MinimizeBox = false;
-            ShowInTaskbar = false;
+            MinimizeBox = ShowInTaskbar = false;
             BackColor = Color.White;
 
             var bll = new DonHangBLL();
             DonHangDTO dh = null;
             List<ChiTietDonHangDTO> items = null;
-            if (!UiHelper.Try(null, () => { dh = bll.GetById(maDH); items = bll.GetChiTiet(maDH); }))
-            {
-                Load += (s, e) => Close();
-                return;
-            }
+            if (!UiHelper.Try(null, () => { dh = bll.GetById(maDH); items = bll.GetChiTiet(maDH); })) { Load += (s, e) => Close(); return; }
 
             var info = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 4, Padding = new Padding(12) };
             info.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
@@ -233,35 +179,23 @@ namespace SportZoneAdmin.GUI
             DataGridView grid = UiHelper.MakeGrid();
             grid.CellFormatting += (s, e) =>
             {
-                if (e.RowIndex < 0) return;
-                var ct = grid.Rows[e.RowIndex].DataBoundItem as ChiTietDonHangDTO;
-                if (ct != null && !ct.DuHang && TrangThaiDonHang.LaChoXuLy(dh.TrangThai))
+                if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].DataBoundItem is ChiTietDonHangDTO ct && !ct.DuHang && TrangThaiDonHang.LaChoXuLy(dh.TrangThai))
                 {
                     e.CellStyle.BackColor = UiHelper.WarningBack;
                     e.CellStyle.ForeColor = Color.DarkRed;
                 }
             };
-            UiHelper.Bind(grid, items,
-                "MaSP|Mã SP||45", "TenSP|Sản phẩm||220", "SoLuong|Số lượng|N0|60", "DonGia|Đơn giá|N0|80",
-                "ThanhTien|Thành tiền|N0|90", "SoLuongTon|Tồn kho hiện tại|N0|80");
+            UiHelper.Bind(grid, items, "MaSP|Mã SP||45", "TenSP|Sản phẩm||220", "SoLuong|Số lượng|N0|60", "DonGia|Đơn giá|N0|80", "ThanhTien|Thành tiền|N0|90", "SoLuongTon|Tồn kho hiện tại|N0|80");
 
             var totals = new Label
             {
-                Dock = DockStyle.Bottom,
-                Height = 80,
-                TextAlign = ContentAlignment.MiddleRight,
-                Padding = new Padding(0, 0, 16, 0),
+                Dock = DockStyle.Bottom, Height = 80, TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 16, 0),
                 Font = new Font("Segoe UI", 11F, FontStyle.Bold),
-                Text = "Tạm tính: " + dh.TamTinh.ToString("N0") + " đ\n" +
-                       "Giảm giá: -" + dh.TienGiam.ToString("N0") + " đ\n" +
-                       "TỔNG THANH TOÁN: " + dh.TongTien.ToString("N0") + " đ"
+                Text = $"Tạm tính: {dh.TamTinh:N0} đ\nGiảm giá: -{dh.TienGiam:N0} đ\nTỔNG THANH TOÁN: {dh.TongTien:N0} đ"
             };
             var note = new Label
             {
-                Dock = DockStyle.Bottom,
-                Height = 24,
-                ForeColor = Color.DarkRed,
-                Padding = new Padding(12, 0, 0, 0),
+                Dock = DockStyle.Bottom, Height = 24, ForeColor = Color.DarkRed, Padding = new Padding(12, 0, 0, 0),
                 Visible = TrangThaiDonHang.LaChoXuLy(dh.TrangThai) && items.Any(x => !x.DuHang),
                 Text = "Dòng tô đỏ: sản phẩm không đủ tồn kho để xác nhận đơn."
             };
@@ -273,22 +207,13 @@ namespace SportZoneAdmin.GUI
 
             var gridPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 0, 12, 0) };
             gridPanel.Controls.Add(grid);
-
-            Controls.Add(gridPanel);
-            Controls.Add(note);
-            Controls.Add(totals);
-            Controls.Add(buttons);
-            Controls.Add(info);
+            Controls.AddRange(new Control[] { gridPanel, note, totals, buttons, info });
             gridPanel.BringToFront();
         }
 
         private static Label AddInfo(TableLayoutPanel t, int row, int col, string label, string value)
         {
-            while (t.RowCount <= row)
-            {
-                t.RowCount++;
-                t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            }
+            while (t.RowCount <= row) { t.RowCount++; t.RowStyles.Add(new RowStyle(SizeType.AutoSize)); }
             t.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(3, 5, 3, 5) }, col, row);
             var v = new Label { Text = value ?? "", AutoSize = true, MaximumSize = new Size(300, 0), Margin = new Padding(3, 5, 3, 5) };
             t.Controls.Add(v, col + 1, row);
@@ -296,7 +221,6 @@ namespace SportZoneAdmin.GUI
         }
     }
 
-    /// <summary>UC 1.2.4.4 - Cập nhật trạng thái giao hàng</summary>
     public class frmCapNhatGiaoHang : Form
     {
         public frmCapNhatGiaoHang(DonHangDTO dh)
@@ -305,9 +229,7 @@ namespace SportZoneAdmin.GUI
             Font = UiHelper.BaseFont;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            ShowInTaskbar = false;
+            MaximizeBox = MinimizeBox = ShowInTaskbar = false;
             ClientSize = new Size(460, 300);
 
             var table = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(16) };
@@ -319,21 +241,15 @@ namespace SportZoneAdmin.GUI
             if (cbo.Items.Count > 0) cbo.SelectedIndex = 0;
             TextBox txtLyDo = UiHelper.AddField(table, "Lý do / ghi chú:", UiHelper.MakeMultiline(80));
             Label hint = UiHelper.AddField(table, "", new Label { AutoSize = true, ForeColor = Color.DarkRed, Font = new Font("Segoe UI", 8.5F, FontStyle.Italic) });
-            EventHandler updateHint = (s, e) =>
-            {
-                bool thatBai = (cbo.SelectedItem as string) == TrangThaiDonHang.GiaoThatBai;
-                hint.Text = thatBai ? "Bắt buộc nhập lý do. Số lượng hàng sẽ được hoàn lại kho." : "";
-            };
+            EventHandler updateHint = (s, e) => hint.Text = (cbo.SelectedItem as string) == TrangThaiDonHang.GiaoThatBai ? "Bắt buộc nhập lý do. Số lượng hàng sẽ được hoàn lại kho." : "";
             cbo.SelectedIndexChanged += updateHint;
             updateHint(null, EventArgs.Empty);
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(10) };
             Button btnHuy = UiHelper.MakeButton("Hủy", UiHelper.Gray, 90);
             Button btnLuu = UiHelper.MakeButton("Lưu cập nhật", UiHelper.Primary, 130);
-            buttons.Controls.Add(btnHuy);
-            buttons.Controls.Add(btnLuu);
-            Controls.Add(table);
-            Controls.Add(buttons);
+            buttons.Controls.AddRange(new Control[] { btnHuy, btnLuu });
+            Controls.AddRange(new Control[] { table, buttons });
             CancelButton = btnHuy;
 
             btnHuy.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
@@ -342,7 +258,7 @@ namespace SportZoneAdmin.GUI
                 if (cbo.SelectedItem == null) { UiHelper.Warn(this, "Hãy chọn trạng thái mới."); return; }
                 string moi = cbo.SelectedItem.ToString();
                 if (!UiHelper.Try(this, () => new DonHangBLL().CapNhatGiaoHang(dh.MaDH, moi, txtLyDo.Text))) return;
-                UiHelper.Info(this, "Đã cập nhật đơn #" + dh.MaDH + " sang \"" + moi + "\".");
+                UiHelper.Info(this, $"Đã cập nhật đơn #{dh.MaDH} sang \"{moi}\".");
                 DialogResult = DialogResult.OK;
                 Close();
             };

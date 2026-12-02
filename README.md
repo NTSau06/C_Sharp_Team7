@@ -30,14 +30,14 @@
 
 | Thành phần | Công nghệ / Mô tả | Đường dẫn |
 |---|---|---|
-| **Web bán hàng** (khách hàng) | ASP.NET Core MVC, .NET 10 | `ChuongTrinh/SourceCode/Clients/` |
-| **Quản trị** (admin) | Windows Forms, .NET Framework 4.8 | `ChuongTrinh/SourceCode/Admin/` |
-| **Cơ sở dữ liệu** | SQL Server (`SportZoneDB`, 11 bảng) | `ChuongTrinh/Database/SportZoneDB.sql` |
+| **Web bán hàng** (khách hàng) | ASP.NET Core MVC, .NET 10 (kiến trúc 4 tầng `DTO – DAL – BLL – GUI`) | `ChuongTrinh/SourceCode/Clients/` |
+| **Quản trị** (admin) | Windows Forms, .NET Framework 4.8 (kiến trúc 4 tầng `DTO – DAL – BLL – GUI`) | `ChuongTrinh/SourceCode/Admin/` |
+| **Cơ sở dữ liệu** | SQL Server (`SportZoneDB`, 16 bảng, 2 trigger) | `ChuongTrinh/Database/SportZoneDB.sql` |
 | **Báo cáo đồ án** | Báo cáo Word & PDF Nhóm 7 | `BaoCao/` |
 
 ## Chạy nhanh
 
-1. Cài **Visual Studio 2022 (17.14+) / 2026** với workload *ASP.NET and web development* và *.NET desktop development*, cùng **SQL Server Express hoặc LocalDB**.
+1. Cài **Visual Studio 2026** (hoặc **VS Code + .NET 10 SDK** & **Build Tools cho .NET Framework 4.8**) với workload *ASP.NET and web development* và *.NET desktop development*, cùng **SQL Server Express hoặc LocalDB**.
 2. Mở **`SportZone.sln`** → chuột phải solution → *Configure Startup Projects* → *Multiple startup projects* → chọn **Start** cho cả `SportZoneAdmin` và `SportZoneWeb`.
 3. Bấm **F5**. CSDL được **tự tạo** lần chạy đầu.
 

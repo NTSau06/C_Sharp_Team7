@@ -1,10 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 using SportZoneAdmin.DAL;
 using SportZoneAdmin.DTO;
-using SportZoneAdmin.Utils;
 
 namespace SportZoneAdmin.BLL
 {
@@ -12,10 +10,7 @@ namespace SportZoneAdmin.BLL
     {
         private readonly MaGiamGiaDAL dal = new MaGiamGiaDAL();
 
-        public List<MaGiamGiaDTO> GetAll(string keyword = "")
-        {
-            return dal.GetAll(keyword);
-        }
+        public List<MaGiamGiaDTO> GetAll(string keyword = "") => dal.GetAll(keyword);
 
         public int Save(MaGiamGiaDTO m)
         {
@@ -27,19 +22,17 @@ namespace SportZoneAdmin.BLL
             if (m.DonToiThieu < 0) throw new BusinessException("Giá trị đơn tối thiểu không được âm.", "DonToiThieu");
             if (m.NgayKetThuc < m.NgayBatDau) throw new BusinessException("Ngày kết thúc phải sau ngày bắt đầu.", "NgayKetThuc");
             if (m.SoLuotToiDa < 1) throw new BusinessException("Số lượt sử dụng tối đa phải lớn hơn 0.", "SoLuotToiDa");
-            if (dal.ExistsCode(m.Code, m.MaMGG)) throw new BusinessException("Mã code \"" + m.Code + "\" đã tồn tại.", "Code");
+            if (dal.ExistsCode(m.Code, m.MaMGG)) throw new BusinessException($"Mã code \"{m.Code}\" đã tồn tại.", "Code");
 
             if (m.MaMGG == 0) return dal.Insert(m);
 
-            MaGiamGiaDTO cu = dal.GetById(m.MaMGG);
-            if (cu == null) throw new BusinessException("Mã giảm giá không còn tồn tại.");
+            MaGiamGiaDTO cu = dal.GetById(m.MaMGG) ?? throw new BusinessException("Mã giảm giá không còn tồn tại.");
             if (m.SoLuotToiDa < cu.SoLuotDaDung)
-                throw new BusinessException("Số lượt tối đa không được nhỏ hơn số lượt đã dùng (" + cu.SoLuotDaDung + ").", "SoLuotToiDa");
+                throw new BusinessException($"Số lượt tối đa không được nhỏ hơn số lượt đã dùng ({cu.SoLuotDaDung}).", "SoLuotToiDa");
             dal.Update(m);
             return m.MaMGG;
         }
 
-        /// <summary>Xóa mã; nếu mã đã được dùng trong đơn hàng thì chỉ vô hiệu hóa. Trả về thông báo kết quả.</summary>
         public string Delete(int maMGG)
         {
             if (dal.CountDonHang(maMGG) > 0)
@@ -49,30 +42,6 @@ namespace SportZoneAdmin.BLL
             }
             dal.Delete(maMGG);
             return "Đã xóa mã giảm giá.";
-        }
-
-        /// <summary>Kiểm tra mã khi khách áp dụng (dùng cho Web - CartController)</summary>
-        public ApDungMaResult KiemTraMa(string code, decimal tamTinh)
-        {
-            var kq = new ApDungMaResult();
-            MaGiamGiaDTO m = dal.GetByCode((code ?? "").Trim().ToUpperInvariant());
-            if (m == null || !m.TrangThai) { kq.ThongBao = "Mã không tồn tại"; return kq; }
-            DateTime now = DateTime.Now;
-            if (now < m.NgayBatDau || now > m.NgayKetThuc || m.SoLuotDaDung >= m.SoLuotToiDa)
-            {
-                kq.ThongBao = "Mã đã hết hạn hoặc hết lượt sử dụng";
-                return kq;
-            }
-            if (tamTinh < m.DonToiThieu)
-            {
-                kq.ThongBao = "Đơn hàng tối thiểu " + m.DonToiThieu.ToString("N0") + " đ để dùng mã này";
-                return kq;
-            }
-            kq.HopLe = true;
-            kq.Ma = m;
-            kq.TienGiam = Math.Min(Math.Round(tamTinh * m.PhanTramGiam / 100m, 0), m.SoTienGiamToiDa);
-            kq.ThongBao = "Áp dụng mã thành công";
-            return kq;
         }
     }
 }
